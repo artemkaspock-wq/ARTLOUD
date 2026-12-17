@@ -1,0 +1,69 @@
+import time
+import requests
+from telegram import Update
+from telegram.ext import Application, MessageHandler, filters, ContextTypes
+
+TELEGRAM_TOKEN = 9096830983:AAGlZdJ7Sq5Cu5H-AsFevHe37_yR9mmIUjA
+AGNES_KEY = sk-7oy0xdUYxKC6lMqDUgvndsH48rmB8JLDxP7S9kb67FtZ6LYv
+ADMIN_ID = 8900016557
+AGNES_URL = "https://apihub.agnes-ai.com/v1"
+
+free_used = {}
+
+async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    prompt = update.message.text
+
+    if user_id != ADMIN_ID:
+        used = free_used.get(user_id, 0)
+        if used >= 4:
+            await update.message.reply_text("Бесплатные 4 генерации закончились.")
+            return
+        free_used[user_id] = used + 1
+
+    await update.message.reply_text("Генерирую 12-секундное видео, подожди ~1 минуту...")
+
+    r = requests.post(
+        f"{AGNES_URL}/videos",
+        headers={"Authorization": f"Bearer {AGNES_KEY}"},
+        json={
+            "model": "agnes-video-2.5",
+            "prompt": prompt,
+            "seconds": "12",
+            "mode": "text",
+            "size": "720P",
+            "aspect_ratio": "16:9"
+        },
+        timeout=60
+    )
+    video_id = r.json().get("video_id")
+    if not video_id:
+        await update.message.reply_text("Ошибка создания задачи.")
+        return
+
+    for _ in range(40):
+        time.sleep(3)
+        q = requests.get(
+            f"{AGNES_URL}/agnesapi",
+            params={"video_id": video_id, "model_name": "agnes-video-2.5"},
+            headers={"Authorization": f"Bearer {AGNES_KEY}"},
+            timeout=30
+        )
+        data = q.json()
+        if data.get("status") == "completed":
+            await update.message.reply_video(data["url"], caption="Готово ✅")
+            return
+        if data.get("status") == "failed":
+            await update.message.reply_text("Генерация не удалась.")
+            return
+
+    await update.message.reply_text("Превышено время ожидания.")
+
+def main():
+    app = Application.builder().token(TELEGRAM_TOKEN).build()
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle))
+    print("Бот запущен")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
