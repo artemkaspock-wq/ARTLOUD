@@ -4,7 +4,7 @@ import requests
 from telegram import Update
 from telegram.ext import Application, MessageHandler, filters, ContextTypes
 
-TELEGRAM_TOKEN =9096830983:AAGlZdJ7Sq5Cu5H-AsFevHe37_yR9mmIUjA
+TELEGRAM_TOKEN = 9096830983:AAGlZdJ7Sq5Cu5H-AsFevHe37_yR9mmIUjA
 AGNES_KEY = sk-7oy0xdUYxKC6lMqDUgvndsH48rmB8JLDxP7S9kb67FtZ6LYv
 ADMIN_ID = 8900016557
 AGNES_URL = "https://apihub.agnes-ai.com/v1"
